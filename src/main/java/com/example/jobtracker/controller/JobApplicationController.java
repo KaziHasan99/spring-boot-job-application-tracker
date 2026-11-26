@@ -135,4 +135,19 @@ public class JobApplicationController {
         return responses;
    }
 
+   @PutMapping("/applications/{applicationId}/user/{userId}")
+    public ResponseEntity<JobApplication> assignUser(@PathVariable int applicationId,
+                                                     @PathVariable int userId) {
+
+        JobApplication application = jobApplicationService.assignUserToApplication(applicationId, userId);
+
+        if (application == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(application);
+   }
+
+
+
 }

@@ -4,6 +4,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.http.HttpStatus;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -23,5 +24,12 @@ public class GlobalExceptionHandler {
             errorMessages.put(error.getField(), error.getDefaultMessage());
         }
         return ResponseEntity.badRequest().body(errorMessages);
+    }
+
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity<String>
+    handleDuplicateEmail(DuplicateEmailException ex) {
+
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(ex.getMessage());
     }
 }

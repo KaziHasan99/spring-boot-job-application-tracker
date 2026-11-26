@@ -2,7 +2,10 @@ package com.example.jobtracker.service;
 
 import com.example.jobtracker.dto.JobApplicationResponse;
 import com.example.jobtracker.model.JobApplication;
+import com.example.jobtracker.model.User;
 import com.example.jobtracker.repository.JobApplicationRepository;
+import com.example.jobtracker.repository.UserRepository;
+import jakarta.persistence.criteria.CriteriaBuilder;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,9 +19,12 @@ public class JobApplicationService {
 
     private final JobApplicationRepository jobApplicationRepository;
 
-    public JobApplicationService(JobApplicationRepository jobApplicationRepository) {
+    private final UserRepository userRepository;
+
+    public JobApplicationService(JobApplicationRepository jobApplicationRepository, UserRepository userRepository) {
 
         this.jobApplicationRepository = jobApplicationRepository;
+        this.userRepository = userRepository;
 
     }
 
@@ -68,10 +74,17 @@ public class JobApplicationService {
     public static JobApplicationResponse
     convertToResponse(JobApplication application) {
 
+        Integer userId = null;
+
+        if(application.getUser() != null) {
+            userId = application.getUser().getId();
+        }
+
         JobApplicationResponse response = new JobApplicationResponse(
                 application.getId(),
                 application.getCompany(),
-                application.getPosition()
+                application.getPosition(),
+                userId
         );
 
         return response;
@@ -103,4 +116,26 @@ public class JobApplicationService {
         return jobApplicationRepository.findAll(pageable);
     }
 
+    public User findUserById(int userId) {
+
+        User user = userRepository.findById(userId).orElse(null);
+
+        return user;
+    }
+
+    public JobApplication assignUserToApplication (int applicationId, int userId) {
+
+        JobApplication application = jobApplicationRepository.findById(applicationId).orElse(null);
+
+        User user = findUserById(userId);
+
+        if (application == null || user == null) {
+            return null;
+        }
+
+        application.setUser(user);
+
+        return jobApplicationRepository.save(application);
+
+    }
 }

@@ -5,11 +5,13 @@ public class JobApplicationResponse {
     private int id;
     private String company;
     private String position;
+    private Integer userId;
 
-    public JobApplicationResponse(int id, String company, String position) {
+    public JobApplicationResponse(int id, String company, String position, Integer userId) {
         this.id = id;
         this.company = company;
         this.position = position;
+        this.userId = userId;
     }
 
     public JobApplicationResponse() {
@@ -26,5 +28,9 @@ public class JobApplicationResponse {
 
     public String getPosition() {
         return position;
+    }
+
+    public Integer getUserId() {
+        return userId;
     }
 }
