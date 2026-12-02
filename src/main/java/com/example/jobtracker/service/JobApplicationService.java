@@ -1,11 +1,14 @@
 package com.example.jobtracker.service;
 
+import com.example.jobtracker.dto.JobApplicationRequest;
 import com.example.jobtracker.dto.JobApplicationResponse;
 import com.example.jobtracker.model.JobApplication;
 import com.example.jobtracker.model.User;
 import com.example.jobtracker.repository.JobApplicationRepository;
 import com.example.jobtracker.repository.UserRepository;
 import jakarta.persistence.criteria.CriteriaBuilder;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -30,23 +33,30 @@ public class JobApplicationService {
 
     public List<JobApplication> getAllApplications() {
 
-        return jobApplicationRepository.findAll();
+        User user = getCurrentUser();
+
+        return jobApplicationRepository.findByUser(user);
     }
 
     public JobApplication getApplicationById(int id) {
 
-        return jobApplicationRepository.findById(id).orElse(null);
+        User user = getCurrentUser();
+
+        return jobApplicationRepository.findByIdAndUser(id, user).orElse(null);
     }
 
     public boolean addApplication(JobApplication job) {
 
+        User user = getCurrentUser();
+        job.setId(0);
+        job.setUser(user);
         jobApplicationRepository.save(job);
         return true;
     }
 
-    public boolean updateApplication(int id, JobApplication updatedJob) {
+    public boolean updateApplication(int id, JobApplicationRequest updatedJob) {
 
-        JobApplication existingJob = jobApplicationRepository.findById(id).orElse(null);
+        JobApplication existingJob = getApplicationById(id);
 
             if (existingJob == null) {
                 return false;
@@ -61,13 +71,13 @@ public class JobApplicationService {
 
     public boolean deleteApplication(int id) {
 
-        boolean existingJob = jobApplicationRepository.existsById(id);
+        JobApplication existingJob = getApplicationById(id);
 
-        if (!existingJob) {
+        if (existingJob == null) {
             return false;
         }
 
-        jobApplicationRepository.deleteById(id);
+        jobApplicationRepository.delete(existingJob);
         return true;
     }
 
@@ -92,17 +102,23 @@ public class JobApplicationService {
 
     public List<JobApplication> getApplicationsByCompany(String company) {
 
-        return jobApplicationRepository.findByCompanyIgnoreCase(company);
+        User user = getCurrentUser();
+
+        return jobApplicationRepository.findByCompanyIgnoreCaseAndUser(company, user);
     }
 
     public List<JobApplication> getApplicationsByPosition(String position) {
 
-        return jobApplicationRepository.findByPositionIgnoreCase(position);
+        User user = getCurrentUser();
+
+        return jobApplicationRepository.findByPositionIgnoreCaseAndUser(position, user);
     }
 
     public Page<JobApplication> getApplicationsPaginated(int page, int size, String sortBy, String direction) {
 
         Sort sort;
+
+        User user = getCurrentUser();
 
         if(direction.equalsIgnoreCase("desc")) {
             sort = Sort.by(sortBy).descending();
@@ -113,29 +129,15 @@ public class JobApplicationService {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        return jobApplicationRepository.findAll(pageable);
+        return jobApplicationRepository.findByUser(user, pageable);
     }
 
-    public User findUserById(int userId) {
+    private User getCurrentUser() {
 
-        User user = userRepository.findById(userId).orElse(null);
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        User user = userRepository.findByEmail(email).orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
         return user;
-    }
-
-    public JobApplication assignUserToApplication (int applicationId, int userId) {
-
-        JobApplication application = jobApplicationRepository.findById(applicationId).orElse(null);
-
-        User user = findUserById(userId);
-
-        if (application == null || user == null) {
-            return null;
-        }
-
-        application.setUser(user);
-
-        return jobApplicationRepository.save(application);
-
     }
 }

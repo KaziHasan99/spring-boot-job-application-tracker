@@ -1,5 +1,6 @@
 package com.example.jobtracker.controller;
 
+import com.example.jobtracker.dto.RegisterRequest;
 import com.example.jobtracker.model.User;
 import com.example.jobtracker.service.UserService;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,15 +21,7 @@ public class UserController {
     }
 
     @PostMapping("/users")
-    public User createUser(@Valid @RequestBody User user) {
-        return userService.saveUser(user);
+    public User createUser(@Valid @RequestBody RegisterRequest request) {
+        return userService.saveUser(request);
     }
-
-    @GetMapping("/users")
-    public List<User> getAllUsers() {
-
-        return userService.getAllUsers();
-    }
-
-
 }
